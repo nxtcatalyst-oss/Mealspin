@@ -17,6 +17,7 @@ export interface SelectionHistory {
   confirmed: boolean
   selectedBy: string | null
   notes: string | null
+  sides: string | null // JSON array of SideDish
   meal?: Meal
 }
 
@@ -62,4 +63,20 @@ export interface MealFormData {
   category?: string
   description?: string
   tags?: string[]
+}
+
+export interface SideDish {
+  name: string
+  description: string
+}
+
+export interface Recipe {
+  title: string
+  source: string
+  sourceUrl: string
+  prepTime: string
+  cookTime: string
+  servings: string
+  ingredients: string[]
+  steps: string[]
 }
