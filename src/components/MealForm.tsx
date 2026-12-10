@@ -97,27 +97,19 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
 
   return (
     <div
-      className="rounded-2xl overflow-hidden"
-      style={{
-        background: '#161638',
-        border: '1px solid rgba(245,158,11,0.25)',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.4)',
-      }}
+      className="rounded-2xl overflow-hidden bg-paper border border-line shadow-card"
     >
       {/* Header */}
       <div
-        className="flex items-center justify-between px-6 py-4 border-b"
-        style={{ borderColor: 'rgba(245,158,11,0.15)' }}
+        className="flex items-center justify-between px-6 py-4 border-b border-line"
       >
-        <h3
-          className="font-bold text-lg"
-          style={{ fontFamily: 'var(--font-playfair)', color: '#fbbf24' }}
-        >
+        <h3 className="font-display font-semibold text-xl text-ink">
           {isEditing ? 'Edit Meal' : 'Add New Meal'}
         </h3>
         <button
           onClick={onCancel}
-          className="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-white/10 transition-all duration-200"
+          aria-label="Close"
+          className="w-11 h-11 -mr-2 flex items-center justify-center rounded-lg text-ink-soft hover:text-ink hover:bg-cream transition-colors"
         >
           <X size={18} />
         </button>
@@ -126,8 +118,8 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
       <form onSubmit={handleSubmit} className="p-6 space-y-4">
         {/* Name */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-            Name <span className="text-amber-500">*</span>
+          <label className="block text-sm font-medium text-ink mb-2">
+            Name <span className="text-tomato">*</span>
           </label>
           <input
             type="text"
@@ -141,7 +133,7 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
 
         {/* Category */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          <label className="block text-sm font-medium text-ink mb-2">
             Category
           </label>
           <select
@@ -161,7 +153,7 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          <label className="block text-sm font-medium text-ink mb-2">
             Description
           </label>
           <textarea
@@ -175,33 +167,25 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
 
         {/* Tags */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+          <label className="block text-sm font-medium text-ink mb-2">
             Tags
           </label>
           <div
-            className="flex flex-wrap gap-1.5 p-2 min-h-[44px] rounded-xl transition-all duration-200 focus-within:border-amber-500"
-            style={{
-              background: 'rgba(7,7,26,0.8)',
-              border: '1px solid rgba(245,158,11,0.2)',
-            }}
+            className="flex flex-wrap gap-2 p-2 min-h-[48px] rounded-xl bg-paper border border-line transition-colors focus-within:border-teal"
           >
             {tags.map((tag) => (
               <span
                 key={tag}
-                className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium"
-                style={{
-                  background: 'rgba(245,158,11,0.12)',
-                  border: '1px solid rgba(245,158,11,0.25)',
-                  color: '#fbbf24',
-                }}
+                className="flex items-center gap-1 pl-3 pr-1 py-0.5 rounded-full text-sm font-medium bg-mustard-light text-ink"
               >
-                #{tag}
+                {tag}
                 <button
                   type="button"
                   onClick={() => removeTag(tag)}
-                  className="opacity-60 hover:opacity-100 transition-opacity"
+                  aria-label={`Remove ${tag}`}
+                  className="w-6 h-6 flex items-center justify-center rounded-full text-ink-soft hover:text-ink hover:bg-mustard/30"
                 >
-                  <X size={10} />
+                  <X size={12} />
                 </button>
               </span>
             ))}
@@ -212,21 +196,17 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
               onKeyDown={handleTagKeyDown}
               onBlur={() => tagInput && addTag(tagInput)}
               placeholder={tags.length === 0 ? 'Type tag + Enter...' : ''}
-              className="flex-1 min-w-[100px] bg-transparent outline-none text-sm text-gray-300 placeholder-gray-700"
+              className="flex-1 min-w-[100px] bg-transparent outline-none text-base text-ink placeholder:text-ink-faint px-2"
             />
           </div>
-          <p className="text-xs text-gray-700 mt-1">Press Enter or comma to add a tag</p>
+          <p className="text-sm text-ink-faint mt-1">Press Enter or comma to add a tag</p>
         </div>
 
         {/* Error */}
         {error && (
           <div
-            className="px-4 py-3 rounded-xl text-sm"
-            style={{
-              background: 'rgba(239,68,68,0.1)',
-              border: '1px solid rgba(239,68,68,0.25)',
-              color: '#f87171',
-            }}
+            role="alert"
+            className="px-4 py-3 rounded-xl text-base bg-tomato-light border border-tomato/30 text-tomato-dark"
           >
             {error}
           </div>
@@ -237,25 +217,14 @@ export default function MealForm({ meal, onSave, onCancel }: MealFormProps) {
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200"
-            style={{
-              background: 'rgba(255,255,255,0.05)',
-              border: '1px solid rgba(255,255,255,0.1)',
-              color: 'rgba(255,255,255,0.6)',
-            }}
+            className="btn-secondary flex-1"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl font-bold text-sm transition-all duration-200"
-            style={{
-              background: loading
-                ? 'rgba(245,158,11,0.4)'
-                : 'linear-gradient(135deg, #d97706, #f59e0b)',
-              color: '#07071a',
-            }}
+            className="btn-spin flex-1 !min-h-[48px] !text-base"
           >
             {loading ? (
               <>
