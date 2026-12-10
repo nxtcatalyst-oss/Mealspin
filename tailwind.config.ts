@@ -1,5 +1,6 @@
 import type { Config } from 'tailwindcss'
 
+// Modern diner palette: warm cream paper, tomato red, mustard yellow, deep teal.
 const config: Config = {
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -9,51 +10,37 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        gold: {
-          50: '#FFFAF0',
-          100: '#FEEFC3',
-          200: '#FDD888',
-          300: '#FCBF49',
-          400: '#F7A028',
-          500: '#F77F00',
-          600: '#D66B00',
-          700: '#A35200',
-          800: '#7A3D00',
-          900: '#4D2600',
+        cream: '#FBF4E6',
+        paper: '#FFFDF8',
+        line: '#E8DCC6',
+        ink: {
+          DEFAULT: '#2A211C',
+          soft: '#5E524A',
+          faint: '#8A7E74',
         },
-        surface: {
-          DEFAULT: '#020205',
-          1: '#0A0A0F',
-          2: '#12121A',
-          3: '#1A1A26',
+        tomato: {
+          DEFAULT: '#C8412C',
+          dark: '#A63322',
+          light: '#F8E1DB',
         },
-        accent: {
-          DEFAULT: '#7209B7',
-          light: '#9D4EDD',
-        }
+        mustard: {
+          DEFAULT: '#E9B23F',
+          dark: '#B9861C',
+          light: '#FBEFD2',
+        },
+        teal: {
+          DEFAULT: '#1E6B68',
+          dark: '#16514F',
+          light: '#DDEDEA',
+        },
       },
-      backgroundImage: {
-        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+      fontFamily: {
+        display: ['var(--font-fraunces)', 'Georgia', 'serif'],
+        sans: ['var(--font-inter)', 'system-ui', '-apple-system', 'sans-serif'],
       },
-      animation: {
-        'pulse-glow': 'pulse-glow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'float': 'float 4s cubic-bezier(0.25, 0.1, 0.25, 1) infinite',
-        'shimmer': 'shimmer 2.5s ease-in-out infinite',
-        'spin-fast': 'spin 0.3s cubic-bezier(0.1, 0.9, 0.2, 1) infinite',
-      },
-      keyframes: {
-        'pulse-glow': {
-          '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
-          '50%': { opacity: '0.8', transform: 'scale(1.05)' },
-        },
-        'float': {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-6px)' },
-        },
-        'shimmer': {
-          '0%': { backgroundPosition: '-200% 0' },
-          '100%': { backgroundPosition: '200% 0' },
-        },
+      boxShadow: {
+        card: '0 1px 2px rgba(42,33,28,0.06), 0 2px 8px rgba(42,33,28,0.06)',
+        plate: '0 2px 4px rgba(42,33,28,0.08), 0 12px 32px rgba(42,33,28,0.14)',
       },
     },
   },

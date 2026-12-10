@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Check, RotateCcw, Sparkles, BookOpen, Loader2, ChevronDown, ExternalLink, Shuffle } from 'lucide-react'
+import { Check, RotateCcw, BookOpen, Loader2, ChevronDown, ExternalLink, Shuffle } from 'lucide-react'
 import type { Meal, SideDish, Recipe } from '@/types'
+import { iconForCategory } from '@/lib/plate'
 
 interface MealRevealProps {
   meal: Meal | null
@@ -15,18 +16,29 @@ interface MealRevealProps {
 function fireConfetti() {
   import('canvas-confetti').then((module) => {
     const confetti = module.default
-    confetti({ particleCount: 130, spread: 80, origin: { y: 0.55 }, colors: ['#f59e0b', '#fbbf24', '#a855f7', '#c084fc', '#ffffff'] })
+    const colors = ['#C8412C', '#E9B23F', '#1E6B68', '#FFF6E8']
+    confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors })
     setTimeout(() => {
-      confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.6 }, colors: ['#f59e0b', '#ffffff'] })
-      confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1, y: 0.6 }, colors: ['#a855f7', '#ffffff'] })
-    }, 220)
+      confetti({ particleCount: 50, angle: 60, spread: 55, origin: { x: 0, y: 0.65 }, colors })
+      confetti({ particleCount: 50, angle: 120, spread: 55, origin: { x: 1, y: 0.65 }, colors })
+    }, 200)
   })
 }
 
 export default function MealReveal({ meal, onConfirm, onReject, loading }: MealRevealProps) {
-  const tags: string[] = meal?.tags ? (() => { try { return JSON.parse(meal.tags) } catch { return [] } })() : []
+  const tags: string[] = meal?.tags
+    ? (() => {
+        try {
+          return JSON.parse(meal.tags)
+        } catch {
+          return []
+        }
+      })()
+    : []
 
-  // ── AI State ──
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  // ── AI state ──
   const [sides, setSides] = useState<SideDish[]>([])
   const [sidesLoading, setSidesLoading] = useState(false)
   const [sidesError, setSidesError] = useState(false)
@@ -36,6 +48,8 @@ export default function MealReveal({ meal, onConfirm, onReject, loading }: MealR
   const [recipeError, setRecipeError] = useState(false)
   const [recipeOpen, setRecipeOpen] = useState(false)
 
+  // Saved sides come back instantly; Claude is only asked the first time a
+  // meal comes up, or on "Different sides" (refresh).
   const loadSides = useCallback(
     async (refresh = false) => {
       if (!meal) return
@@ -62,7 +76,6 @@ export default function MealReveal({ meal, onConfirm, onReject, loading }: MealR
     [meal?.id]
   )
 
-  // Fetch side dishes whenever a new meal is revealed
   useEffect(() => {
     setSides([])
     setSidesError(false)
@@ -73,24 +86,22 @@ export default function MealReveal({ meal, onConfirm, onReject, loading }: MealR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal?.id])
 
+  // Only runs when someone taps the recipe button.
   const handleFindRecipe = async () => {
     if (!meal || recipeLoading) return
     setRecipeLoading(true)
     setRecipeError(false)
     setRecipeOpen(true)
-
     try {
       const res = await fetch('/api/ai/recipe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ mealId: meal.id }),
       })
-
       if (!res.ok) {
         setRecipeError(true)
         return
       }
-
       const data = await res.json()
       setRecipe(data.recipe ?? null)
       if (!data.recipe) setRecipeError(true)
@@ -106,10 +117,16 @@ export default function MealReveal({ meal, onConfirm, onReject, loading }: MealR
     setTimeout(() => onConfirm(sides), 280)
   }
 
+  // Lock page scroll and move focus to the meal name while open.
   useEffect(() => {
     document.body.style.overflow = meal ? 'hidden' : ''
-    return () => { document.body.style.overflow = '' }
+    if (meal) setTimeout(() => headingRef.current?.focus(), 50)
+    return () => {
+      document.body.style.overflow = ''
+    }
   }, [meal])
+
+  const CategoryIcon = iconForCategory(meal?.category)
 
   return (
     <AnimatePresence>
@@ -118,361 +135,215 @@ export default function MealReveal({ meal, onConfirm, onReject, loading }: MealR
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
+          transition={{ duration: 0.2 }}
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
-          style={{ background: 'rgba(5,5,15,0.92)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' }}
+          style={{ background: 'rgba(42,33,28,0.5)' }}
         >
-          {/* Radial spotlight */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{ background: 'radial-gradient(ellipse 500px 350px at 50% 50%, rgba(245,158,11,0.07) 0%, transparent 70%)' }}
-          />
-
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reveal-meal-name"
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 60, opacity: 0 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 260 }}
-            className="relative w-full sm:max-w-sm"
-            style={{ maxWidth: '100vw' }}
+            transition={{ type: 'spring', damping: 26, stiffness: 260 }}
+            className="relative w-full sm:max-w-md bg-paper flex flex-col rounded-t-3xl sm:rounded-3xl overflow-hidden"
+            style={{ maxHeight: '92dvh', boxShadow: '0 -8px 40px rgba(42,33,28,0.25)' }}
           >
-            <div
-              style={{
-                background: 'linear-gradient(170deg, #1c1a42 0%, #13132e 50%, #0d0d22 100%)',
-                border: '1px solid rgba(245,158,11,0.3)',
-                borderRadius: '1.5rem 1.5rem 0 0',
-                boxShadow: '0 -20px 80px rgba(0,0,0,0.6), 0 0 60px rgba(245,158,11,0.12)',
-                overflow: 'hidden',
-                maxHeight: '85dvh',
-                display: 'flex',
-                flexDirection: 'column',
-              }}
-            >
-              {/* Top handle bar (mobile sheet feel) */}
-              <div className="flex justify-center pt-3 pb-1 shrink-0">
-                <div style={{ width: 40, height: 4, borderRadius: 2, background: 'rgba(255,255,255,0.12)' }} />
+            <div className="diner-trim" aria-hidden="true" />
+
+            {/* Scrollable menu card */}
+            <div className="overflow-y-auto overscroll-contain flex-1">
+              <div className="px-6 pt-6 pb-4 text-center">
+                <div className="flex items-center justify-center gap-3 mb-3" aria-hidden="true">
+                  <span className="h-px w-8 bg-line" />
+                  <span className="menu-label">This week&apos;s pick</span>
+                  <span className="h-px w-8 bg-line" />
+                </div>
+
+                <motion.h2
+                  id="reveal-meal-name"
+                  ref={headingRef}
+                  tabIndex={-1}
+                  initial={{ scale: 0.85, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ delay: 0.12, type: 'spring', damping: 14, stiffness: 180 }}
+                  className="font-display font-semibold text-ink leading-[1.05] outline-none"
+                  style={{ fontSize: 'clamp(2.5rem, 12vw, 3.5rem)' }}
+                >
+                  {meal.name}
+                </motion.h2>
+
+                {meal.category && (
+                  <div className="flex justify-center mt-4">
+                    <span className="category-badge">
+                      <CategoryIcon size={14} />
+                      {meal.category}
+                    </span>
+                  </div>
+                )}
+
+                {meal.description && (
+                  <p className="text-base text-ink-soft mt-4 leading-relaxed">{meal.description}</p>
+                )}
+
+                {tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2 justify-center mt-4">
+                    {tags.map((tag) => (
+                      <span key={tag} className="px-3 py-1 rounded-full text-sm bg-mustard-light text-ink-soft">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Top accent line */}
-              <div className="shrink-0" style={{ height: 2, background: 'linear-gradient(90deg, transparent, #f59e0b, #a855f7, #f59e0b, transparent)', margin: '0 32px' }} />
+              {/* On the side */}
+              <section className="px-6 py-4 border-t border-dashed border-line" aria-busy={sidesLoading}>
+                <p className="menu-label text-center mb-3">On the side</p>
 
-              {/* Scrollable content area */}
-              <div className="overflow-y-auto overscroll-contain" style={{ flex: '1 1 auto' }}>
-                <div className="px-7 pb-8 pt-5 text-center">
-                  {/* Label */}
-                  <p
-                    className="text-xs font-bold tracking-[0.28em] font-display uppercase mb-3"
-                    style={{ color: 'rgba(251,133,0,0.6)' }}
-                  >
-                    This Week&apos;s Meal
-                  </p>
-
-                  {/* Slot icon */}
-                  <div
-                    className="flex justify-center mb-4"
-                    style={{ animation: 'float 4s ease-in-out infinite' }}
-                  >
-                    <Sparkles size={36} className="text-gold" />
+                {sidesLoading ? (
+                  <div className="space-y-2" aria-label="Loading side dishes">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-14 rounded-xl bg-cream animate-pulse" />
+                    ))}
                   </div>
-
-                  {/* Meal name */}
-                  <h2
-                    className="font-black mb-3 leading-tight font-display tracking-tight text-gradient-gold drop-shadow-md"
-                    style={{
-                      fontSize: 'clamp(1.75rem, 6vw, 2.5rem)',
-                    }}
-                  >
-                    {meal.name}
-                  </h2>
-
-                  {/* Category */}
-                  {meal.category && (
-                    <div className="flex justify-center mb-3">
-                      <span className="category-badge">{meal.category}</span>
-                    </div>
-                  )}
-
-                  {/* Description */}
-                  {meal.description && (
-                    <p className="text-sm leading-relaxed mb-4 px-2" style={{ color: 'rgba(255,255,255,0.45)' }}>
-                      {meal.description}
-                    </p>
-                  )}
-
-                  {/* Tags */}
-                  {tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 justify-center mb-5">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-0.5 rounded-full text-xs font-medium"
-                          style={{ background: 'rgba(245,158,11,0.1)', border: '1px solid rgba(245,158,11,0.2)', color: 'rgba(245,158,11,0.75)' }}
-                        >
-                          #{tag}
-                        </span>
+                ) : sides.length > 0 ? (
+                  <>
+                    <ul className="divide-y divide-line">
+                      {sides.map((side) => (
+                        <li key={side.name} className="py-2 text-left">
+                          <p className="text-base font-semibold text-ink">{side.name}</p>
+                          {side.description && <p className="text-sm text-ink-soft leading-snug">{side.description}</p>}
+                        </li>
                       ))}
+                    </ul>
+                    <div className="flex justify-center">
+                      <button
+                        onClick={() => loadSides(true)}
+                        className="inline-flex items-center gap-2 min-h-[44px] px-3 mt-1 rounded-lg text-base font-medium text-teal hover:bg-teal-light transition-colors"
+                      >
+                        <Shuffle size={16} />
+                        Different sides
+                      </button>
                     </div>
-                  )}
+                  </>
+                ) : sidesError ? (
+                  <p className="text-base text-ink-soft text-center">
+                    Couldn&apos;t come up with sides right now.{' '}
+                    <button onClick={() => loadSides()} className="underline text-teal font-medium">
+                      Try again
+                    </button>
+                  </p>
+                ) : null}
+              </section>
 
-                  {/* ── AI: Suggested Sides ── */}
-                  <div className="mb-4">
-                    <p
-                      className="text-[10px] font-bold tracking-[0.2em] uppercase mb-2.5"
-                      style={{ color: 'rgba(168,85,247,0.6)' }}
+              {/* Recipe, only on request */}
+              <section className="px-6 pb-4">
+                {!recipeOpen ? (
+                  <button onClick={handleFindRecipe} disabled={recipeLoading} className="btn-secondary w-full">
+                    <BookOpen size={18} className="text-teal" />
+                    Get the recipe
+                  </button>
+                ) : (
+                  <div className="rounded-2xl border border-line bg-cream text-left">
+                    <button
+                      onClick={() => setRecipeOpen(false)}
+                      className="w-full flex items-center justify-between px-4 min-h-[48px]"
+                      aria-expanded="true"
                     >
-                      Suggested Sides
-                    </p>
+                      <span className="menu-label">Recipe</span>
+                      <ChevronDown size={18} className="text-ink-soft rotate-180" />
+                    </button>
 
-                    {sidesLoading ? (
-                      <div className="space-y-2" aria-busy="true" aria-label="Loading side dishes">
-                        {[1, 2, 3].map((i) => (
-                          <div
-                            key={i}
-                            className="rounded-xl animate-pulse"
-                            style={{ height: 44, background: 'rgba(168,85,247,0.08)' }}
-                          />
-                        ))}
+                    {recipeLoading && (
+                      <div className="flex items-center justify-center gap-2 px-4 pb-4 text-base text-ink-soft">
+                        <Loader2 size={18} className="animate-spin text-tomato" />
+                        Writing a recipe…
                       </div>
-                    ) : sides.length > 0 ? (
-                      <>
-                        <ul className="space-y-1.5 text-left">
-                          {sides.map((side) => (
-                            <li
-                              key={side.name}
-                              className="px-3.5 py-2 rounded-xl"
-                              style={{
-                                background: 'rgba(168,85,247,0.08)',
-                                border: '1px solid rgba(168,85,247,0.18)',
-                              }}
-                            >
-                              <p className="text-sm font-semibold" style={{ color: 'rgba(216,180,254,0.95)' }}>
-                                {side.name}
-                              </p>
-                              {side.description && (
-                                <p className="text-xs leading-snug mt-0.5" style={{ color: 'rgba(255,255,255,0.5)' }}>
-                                  {side.description}
-                                </p>
-                              )}
-                            </li>
-                          ))}
-                        </ul>
-                        <button
-                          onClick={() => loadSides(true)}
-                          className="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-white/5"
-                          style={{ color: 'rgba(192,132,252,0.75)' }}
+                    )}
+
+                    {recipeError && !recipeLoading && (
+                      <p className="text-base text-ink-soft px-4 pb-4">
+                        Couldn&apos;t get a recipe.{' '}
+                        <a
+                          href={`https://www.google.com/search?q=${encodeURIComponent(`${meal.name} recipe`)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline text-teal font-medium inline-flex items-center gap-1"
                         >
-                          <Shuffle size={13} />
-                          Different sides
-                        </button>
-                      </>
-                    ) : sidesError ? (
-                      <p className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                        Couldn&apos;t come up with sides right now.{' '}
-                        <button
-                          onClick={() => loadSides()}
-                          className="underline"
-                          style={{ color: 'rgba(192,132,252,0.75)' }}
-                        >
-                          Try again
+                          Search the web <ExternalLink size={14} />
+                        </a>{' '}
+                        or{' '}
+                        <button onClick={handleFindRecipe} className="underline text-teal font-medium">
+                          try again
                         </button>
                       </p>
-                    ) : null}
-                  </div>
+                    )}
 
-                  {/* ── AI: Find Recipe ── */}
-                  {!recipeOpen ? (
-                    <button
-                      onClick={handleFindRecipe}
-                      disabled={recipeLoading}
-                      className="flex items-center justify-center gap-2 mx-auto mb-4 px-4 py-2 rounded-xl text-xs font-medium transition-all duration-200 hover:scale-[1.03] active:scale-[0.97]"
-                      style={{
-                        background: 'rgba(245,158,11,0.08)',
-                        border: '1px solid rgba(245,158,11,0.2)',
-                        color: 'rgba(245,158,11,0.7)',
-                      }}
-                    >
-                      <BookOpen size={14} />
-                      Find Recipe
-                    </button>
-                  ) : (
-                    <div
-                      className="mb-4 rounded-xl text-left"
-                      style={{
-                        background: 'rgba(245,158,11,0.04)',
-                        border: '1px solid rgba(245,158,11,0.15)',
-                      }}
-                    >
-                      {/* Recipe header — collapsible */}
-                      <button
-                        onClick={() => setRecipeOpen(!recipeOpen)}
-                        className="w-full flex items-center justify-between px-4 py-2.5"
-                      >
-                        <span
-                          className="text-[10px] font-bold tracking-[0.2em] uppercase"
-                          style={{ color: 'rgba(245,158,11,0.6)' }}
-                        >
-                          Recipe
-                        </span>
-                        <ChevronDown
-                          size={14}
-                          style={{
-                            color: 'rgba(245,158,11,0.4)',
-                            transform: recipeOpen ? 'rotate(180deg)' : 'none',
-                            transition: 'transform 0.2s',
-                          }}
-                        />
-                      </button>
-
-                      {recipeLoading && (
-                        <div className="flex items-center justify-center gap-2 px-4 pb-4">
-                          <Loader2 size={16} className="animate-spin" style={{ color: 'rgba(245,158,11,0.5)' }} />
-                          <span className="text-xs" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                            Writing a recipe…
-                          </span>
+                    {recipe && !recipeLoading && (
+                      <div className="px-4 pb-4 space-y-4">
+                        <div>
+                          <p className="font-display text-xl font-semibold text-ink">{recipe.title}</p>
+                          <p className="text-sm text-ink-soft mt-1">
+                            {[
+                              recipe.prepTime && `Prep ${recipe.prepTime}`,
+                              recipe.cookTime && `Cook ${recipe.cookTime}`,
+                              recipe.servings,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
                         </div>
-                      )}
 
-                      {recipeError && !recipeLoading && (
-                        <p className="text-xs px-4 pb-4" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                          Couldn&apos;t find a recipe.{' '}
-                          <a
-                            href={`https://www.google.com/search?q=${encodeURIComponent(`${meal.name} recipe`)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                            style={{ color: 'rgba(245,158,11,0.7)' }}
-                          >
-                            Search the web
-                          </a>{' '}
-                          or{' '}
-                          <button onClick={handleFindRecipe} className="underline" style={{ color: 'rgba(245,158,11,0.7)' }}>
-                            try again
-                          </button>
-                        </p>
-                      )}
-
-                      {recipe && !recipeLoading && (
-                        <div className="px-4 pb-4 space-y-3" style={{ maxHeight: '40vh', overflowY: 'auto' }}>
-                          {/* Title + source */}
+                        {recipe.ingredients?.length > 0 && (
                           <div>
-                            <p className="text-sm font-semibold" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                              {recipe.title}
-                            </p>
-                            {recipe.sourceUrl && (
-                              <a
-                                href={recipe.sourceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] mt-0.5 hover:underline"
-                                style={{ color: 'rgba(245,158,11,0.6)' }}
-                              >
-                                {recipe.source || 'Source'}
-                                <ExternalLink size={10} />
-                              </a>
-                            )}
+                            <p className="menu-label mb-2">Ingredients</p>
+                            <ul className="space-y-1 list-disc pl-5 marker:text-tomato">
+                              {recipe.ingredients.map((item, i) => (
+                                <li key={i} className="text-base text-ink">
+                                  {item}
+                                </li>
+                              ))}
+                            </ul>
                           </div>
+                        )}
 
-                          {/* Meta */}
-                          <div className="flex gap-3 text-[11px]" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                            {recipe.prepTime && <span>Prep: {recipe.prepTime}</span>}
-                            {recipe.cookTime && <span>Cook: {recipe.cookTime}</span>}
-                            {recipe.servings && <span>{recipe.servings}</span>}
+                        {recipe.steps?.length > 0 && (
+                          <div>
+                            <p className="menu-label mb-2">Steps</p>
+                            <ol className="space-y-2">
+                              {recipe.steps.map((step, i) => (
+                                <li key={i} className="flex gap-3 text-base text-ink">
+                                  <span className="flex-shrink-0 w-6 h-6 rounded-full bg-tomato text-paper text-sm font-semibold flex items-center justify-center mt-0.5">
+                                    {i + 1}
+                                  </span>
+                                  <span>{step}</span>
+                                </li>
+                              ))}
+                            </ol>
                           </div>
-
-                          {/* Ingredients */}
-                          {recipe.ingredients?.length > 0 && (
-                            <div>
-                              <p
-                                className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5"
-                                style={{ color: 'rgba(168,85,247,0.5)' }}
-                              >
-                                Ingredients
-                              </p>
-                              <ul className="space-y-0.5">
-                                {recipe.ingredients.map((item, i) => (
-                                  <li
-                                    key={i}
-                                    className="text-xs leading-relaxed"
-                                    style={{ color: 'rgba(255,255,255,0.55)' }}
-                                  >
-                                    &bull; {item}
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                          )}
-
-                          {/* Steps */}
-                          {recipe.steps?.length > 0 && (
-                            <div>
-                              <p
-                                className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5"
-                                style={{ color: 'rgba(168,85,247,0.5)' }}
-                              >
-                                Steps
-                              </p>
-                              <ol className="space-y-1.5">
-                                {recipe.steps.map((step, i) => (
-                                  <li
-                                    key={i}
-                                    className="text-xs leading-relaxed"
-                                    style={{ color: 'rgba(255,255,255,0.55)' }}
-                                  >
-                                    <span className="font-semibold" style={{ color: 'rgba(245,158,11,0.6)' }}>
-                                      {i + 1}.
-                                    </span>{' '}
-                                    {step}
-                                  </li>
-                                ))}
-                              </ol>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Divider */}
-                  <div style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(245,158,11,0.25), transparent)', marginBottom: '1.25rem' }} />
-
-                  {/* Buttons */}
-                  <div className="flex flex-col gap-3">
-                    <button
-                      onClick={handleConfirm}
-                      disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 font-display font-medium uppercase tracking-widest rounded-2xl transition-all duration-300 hover:scale-[1.02] active:scale-[0.98]"
-                      style={{
-                        background: 'linear-gradient(135deg, #FB8500, #A35200)',
-                        color: '#020205',
-                        padding: '1rem',
-                        fontSize: '0.85rem',
-                        boxShadow: '0 8px 24px rgba(251,133,0,0.3)',
-                        minHeight: 54,
-                      }}
-                    >
-                      <Check size={18} strokeWidth={2.5} />
-                      Confirm — Let&apos;s Eat!
-                    </button>
-
-                    <button
-                      onClick={onReject}
-                      disabled={loading}
-                      className="w-full flex items-center justify-center gap-2 rounded-2xl font-display uppercase tracking-widest transition-all duration-300 hover:bg-white/5 active:scale-[0.98]"
-                      style={{
-                        background: 'rgba(255,255,255,0.03)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                        color: 'rgba(255,255,255,0.4)',
-                        padding: '0.875rem',
-                        fontSize: '0.8rem',
-                        minHeight: 50,
-                      }}
-                    >
-                      <RotateCcw size={15} />
-                      Reject &amp; Re-spin
-                    </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </div>
-              </div>
+                )}
+              </section>
+            </div>
+
+            {/* Actions stay visible at the bottom of the sheet */}
+            <div
+              className="px-6 pt-4 border-t border-line bg-paper flex flex-col gap-2"
+              style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+            >
+              <button onClick={handleConfirm} disabled={loading} className="btn-spin w-full">
+                <Check size={20} strokeWidth={2.5} />
+                Let&apos;s eat this
+              </button>
+              <button onClick={onReject} disabled={loading} className="btn-secondary w-full">
+                <RotateCcw size={18} className="text-ink-soft" />
+                Skip and spin again
+              </button>
             </div>
           </motion.div>
         </motion.div>

@@ -116,18 +116,13 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
     <div className="space-y-4">
       {/* Stats bar */}
       <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">
-          <span className="text-amber-400 font-semibold">{enabledCount}</span> enabled ·{' '}
-          <span className="text-gray-400 font-medium">{meals.length}</span> total
+        <p className="text-base text-ink-soft">
+          <span className="text-ink font-semibold">{enabledCount}</span> on the menu ·{' '}
+          <span className="text-ink font-medium">{meals.length}</span> total
         </p>
         <button
           onClick={() => { setEditingMeal(null); setShowForm(true) }}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-200"
-          style={{
-            background: 'linear-gradient(135deg, #d97706, #f59e0b)',
-            color: '#07071a',
-            boxShadow: '0 4px 16px rgba(245,158,11,0.3)',
-          }}
+          className="btn-spin !min-h-[44px] !px-4 !text-base"
         >
           <Plus size={16} strokeWidth={2.5} />
           Add Meal
@@ -150,22 +145,22 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
         <div className="relative flex-1 min-w-0">
           <Search
             size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
           />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search meals..."
-            className="input-dark pl-8"
+            className="input-dark pl-10"
           />
         </div>
         <div className="relative">
-          <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
+          <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="input-dark pl-8 pr-4 w-auto"
+            className="input-dark pl-10 pr-4 w-auto"
             style={{ appearance: 'none', minWidth: '130px' }}
           >
             {categories.map((c) => (
@@ -180,21 +175,21 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
       {/* Loading */}
       {loading && (
         <div className="flex items-center justify-center py-16">
-          <Loader2 size={32} className="animate-spin text-amber-500 opacity-60" />
+          <Loader2 size={32} className="animate-spin text-tomato" />
         </div>
       )}
 
       {/* Empty state */}
       {!loading && filtered.length === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <UtensilsCrossed size={40} className="text-gray-700 mb-3" />
-          <p className="text-gray-500 font-medium">
+          <UtensilsCrossed size={40} className="text-ink-faint mb-3" />
+          <p className="text-ink-soft font-medium">
             {meals.length === 0
               ? 'No meals yet'
               : `No meals match "${searchQuery || categoryFilter}"`}
           </p>
           {meals.length === 0 && (
-            <p className="text-xs text-gray-700 mt-1">Add your first meal to get started</p>
+            <p className="text-sm text-ink-faint mt-1">Add your first meal to get started</p>
           )}
         </div>
       )}
@@ -210,12 +205,8 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
             return (
               <div
                 key={meal.id}
-                className="group flex items-start gap-3 px-4 py-4 rounded-2xl transition-all duration-200"
+                className="group flex items-start gap-3 px-4 py-4 rounded-2xl bg-paper border border-line transition-all duration-200"
                 style={{
-                  background: meal.enabled ? '#161638' : 'rgba(15,15,42,0.5)',
-                  border: meal.enabled
-                    ? '1px solid rgba(245,158,11,0.12)'
-                    : '1px solid rgba(255,255,255,0.05)',
                   opacity: meal.enabled ? 1 : 0.6,
                   animation: `slide-up 0.3s ease ${i * 0.03}s both`,
                 }}
@@ -236,7 +227,7 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="font-semibold text-base" style={{ color: meal.enabled ? '#e2e2f0' : '#6b7280' }}>
+                    <span className={`font-semibold text-base ${meal.enabled ? 'text-ink' : 'text-ink-faint line-through'}`}>
                       {meal.name}
                     </span>
                     {meal.category && (
@@ -244,20 +235,16 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
                     )}
                   </div>
                   {meal.description && (
-                    <p className="text-xs text-gray-600 mt-0.5 line-clamp-1">{meal.description}</p>
+                    <p className="text-sm text-ink-soft mt-0.5 line-clamp-1">{meal.description}</p>
                   )}
                   {tags.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1">
                       {tags.map((tag) => (
                         <span
                           key={tag}
-                          className="text-xs px-2 py-0.5 rounded-full"
-                          style={{
-                            background: 'rgba(245,158,11,0.07)',
-                            color: 'rgba(245,158,11,0.5)',
-                          }}
+                          className="text-sm px-2 py-0.5 rounded-full bg-mustard-light text-ink-soft"
                         >
-                          #{tag}
+                          {tag}
                         </span>
                       ))}
                     </div>
@@ -268,7 +255,7 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button
                     onClick={() => { setEditingMeal(meal); setShowForm(false) }}
-                    className="p-2 rounded-xl text-gray-500 hover:text-amber-400 hover:bg-amber-400/10 active:bg-amber-400/15 transition-all duration-150"
+                    className="w-11 h-11 flex items-center justify-center rounded-xl text-ink-soft hover:text-teal hover:bg-teal-light transition-colors"
                     title="Edit meal"
                   >
                     <Edit3 size={16} />
@@ -276,7 +263,7 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
                   <button
                     onClick={() => handleDelete(meal)}
                     disabled={deletingId === meal.id}
-                    className="p-2 rounded-xl text-gray-500 hover:text-red-400 hover:bg-red-400/10 active:bg-red-400/15 transition-all duration-150"
+                    className="w-11 h-11 flex items-center justify-center rounded-xl text-ink-soft hover:text-tomato hover:bg-tomato-light transition-colors"
                     title="Delete meal"
                   >
                     {deletingId === meal.id ? (
@@ -295,14 +282,11 @@ export default function MealManager({ initialMeals }: MealManagerProps) {
       {/* Toast */}
       {toast && (
         <div
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-medium shadow-2xl"
-          style={{
-            background: toast.type === 'success' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
-            border: `1px solid ${toast.type === 'success' ? 'rgba(16,185,129,0.4)' : 'rgba(239,68,68,0.4)'}`,
-            color: toast.type === 'success' ? '#10b981' : '#f87171',
-            backdropFilter: 'blur(8px)',
-            animation: 'slide-up 0.3s ease',
-          }}
+          role="status"
+          className={`fixed bottom-6 right-6 left-6 sm:left-auto z-50 flex items-center gap-3 px-4 py-3 rounded-2xl text-base font-medium shadow-card border ${
+            toast.type === 'success' ? 'bg-teal-light border-teal/30 text-teal' : 'bg-tomato-light border-tomato/30 text-tomato-dark'
+          }`}
+          style={{ animation: 'slide-up 0.3s ease' }}
         >
           {toast.type === 'success' ? <CheckCircle size={16} /> : <XCircle size={16} />}
           {toast.message}
