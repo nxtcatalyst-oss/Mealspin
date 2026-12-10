@@ -11,6 +11,18 @@ interface HistoryPanelProps {
   loading?: boolean
 }
 
+function parseSideNames(sides: string | null | undefined): string[] {
+  if (!sides) return []
+  try {
+    const parsed = JSON.parse(sides)
+    return Array.isArray(parsed)
+      ? parsed.map((s) => (typeof s?.name === 'string' ? s.name : '')).filter(Boolean)
+      : []
+  } catch {
+    return []
+  }
+}
+
 export default function HistoryPanel({ history, onRefresh, loading }: HistoryPanelProps) {
   const [expanded, setExpanded] = useState(false)
 
@@ -97,6 +109,14 @@ export default function HistoryPanel({ history, onRefresh, loading }: HistoryPan
                         {format(date, 'MMM d, yyyy')}
                       </span>
                     </div>
+                    {(() => {
+                      const sideNames = parseSideNames(item.sides)
+                      return sideNames.length > 0 ? (
+                        <p className="text-sm leading-snug" style={{ color: 'rgba(216,180,254,0.6)' }}>
+                          with {sideNames.join(', ')}
+                        </p>
+                      ) : null
+                    })()}
                   </div>
                 </div>
               )

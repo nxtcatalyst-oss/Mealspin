@@ -20,8 +20,22 @@ model Meal {
   deletedAt   DateTime?
 
   selections  SelectionHistory[]
+  aiCache     MealAiCache?
 
   @@map("meals")
+}
+
+// Saved Claude output per meal, so repeat spins don't call the API again.
+// Cleared when the meal's name, category, description or tags change.
+model MealAiCache {
+  mealId    String   @id
+  sides     String?  // JSON array of {name, description}
+  recipe    String?  // JSON Recipe
+  updatedAt DateTime @updatedAt
+
+  meal      Meal     @relation(fields: [mealId], references: [id], onDelete: Cascade)
+
+  @@map("meal_ai_cache")
 }
 
 model SelectionHistory {
@@ -31,6 +45,7 @@ model SelectionHistory {
   confirmed  Boolean  @default(true)
   selectedBy String?
   notes      String?
+  sides      String?  // JSON array of {name, description} suggested when confirmed
 
   meal       Meal     @relation(fields: [mealId], references: [id])
 

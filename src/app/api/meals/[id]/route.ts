@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { clearMealCache } from '@/lib/aiCache'
 
 export async function GET(
   _request: NextRequest,
@@ -70,6 +71,14 @@ export async function PATCH(
         ...(enabled !== undefined ? { enabled: Boolean(enabled) } : {}),
       },
     })
+
+    // Saved sides/recipe were written for the old details; regenerate next time.
+    const detailsChanged =
+      updated.name !== meal.name ||
+      updated.category !== meal.category ||
+      updated.description !== meal.description ||
+      updated.tags !== meal.tags
+    if (detailsChanged) await clearMealCache(meal.id)
 
     return NextResponse.json(updated)
   } catch (error) {

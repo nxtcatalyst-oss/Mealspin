@@ -32,10 +32,28 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// Keep only well-formed {name, description} entries, capped, so a bad client
+// payload can't store junk.
+function serializeSides(sides: unknown): string | null {
+  if (!Array.isArray(sides)) return null
+  const clean = sides
+    .filter(
+      (s): s is { name: string; description?: unknown } =>
+        !!s && typeof s === 'object' && typeof (s as { name?: unknown }).name === 'string'
+    )
+    .slice(0, 6)
+    .map((s) => ({
+      name: s.name.trim().slice(0, 80),
+      description: typeof s.description === 'string' ? s.description.trim().slice(0, 200) : '',
+    }))
+    .filter((s) => s.name)
+  return clean.length ? JSON.stringify(clean) : null
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { mealId, notes } = body
+    const { mealId, notes, sides } = body
 
     if (!mealId) {
       return NextResponse.json({ error: 'mealId is required' }, { status: 400 })
@@ -55,6 +73,7 @@ export async function POST(request: NextRequest) {
         mealId,
         confirmed: true,
         notes: notes?.trim() || null,
+        sides: serializeSides(sides),
       },
       include: { meal: true },
     })

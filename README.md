@@ -2,19 +2,20 @@
 
 > Spin the wheel. Decide your fate. Eat well.
 
-A premium, Vegas-style meal selection app for private groups. Press a button, watch the wheel spin, and get a randomly selected meal — with smart cooldown rules to prevent repeats.
+A Vegas-style meal picker for a group that eats together every week. Press a button, watch the wheel spin, and get a random meal plus suggested sides — with cooldown rules so the same meal doesn't come back too soon.
+
+Live: https://mealspin-gules.vercel.app
 
 ## Tech Stack
 
 - **Next.js 14** (App Router) + **TypeScript** — modern full-stack React framework
 - **Tailwind CSS** — utility-first styling with custom Vegas color theme
-- **Prisma** + **SQLite** — simple, self-contained database; no external services needed
+- **Prisma** + **Supabase Postgres** — hosted database
+- **Claude Haiku 5.5** (Anthropic API) — side dish suggestions and recipes
 - **Framer Motion** — smooth reveal animations
 - **date-fns** — date formatting and calculations
 - **canvas-confetti** — celebration effect on meal confirmation
 - **lucide-react** — icons
-
-**Why SQLite?** This app is for a private group. SQLite lives in a single file, requires zero configuration, and deploys anywhere. No Supabase account, no cloud costs, no latency. Perfect for a household or small team.
 
 ## Setup
 
@@ -24,13 +25,18 @@ git clone <repo>
 cd mealspin
 npm install
 
-# 2. Create database schema
+# 2. Configure environment (see .env.example)
+#    DATABASE_URL  Supabase transaction pooler (port 6543, ?pgbouncer=true)
+#    DIRECT_URL    Supabase session pooler (port 5432), used for migrations
+#    ANTHROPIC_API_KEY
+
+# 3. Create database schema
 npx prisma db push
 
-# 3. Seed with 27 sample meals and test history
+# 4. Seed with sample meals (wipes existing data) and test history
 npm run db:seed
 
-# 4. Start development server
+# 5. Start development server
 npm run dev
 ```
 
@@ -43,8 +49,10 @@ Open **http://localhost:3000**
 The core flow is a 3-step loop:
 
 1. **Spin** — the wheel animates, an eligible meal is selected (not yet saved)
-2. **Preview** — the meal is revealed in a spotlight card
-3. **Confirm** — writes the selection to history, starts cooldown
+2. **Preview** — the meal is revealed with 3–4 suggested sides (tap "Different sides" for new ones) and a recipe if someone taps "Find Recipe"
+
+Claude's sides and recipe are saved per meal (`meal_ai_cache` table) and reused whenever that meal comes up again, so the API is only called the first time, on "Different sides", or after the meal's details are edited.
+3. **Confirm** — writes the selection and its sides to history, starts cooldown
    — or —
    **Reject & Re-spin** — excludes the meal from *this session only* (not from history) and spins again
 
@@ -82,7 +90,10 @@ mealspin/
 │   │   │   ├── meals/         # CRUD for meals
 │   │   │   ├── spin/          # POST → pick eligible meal
 │   │   │   ├── selections/    # Confirm selections / fetch history
-│   │   │   └── settings/      # Cooldown configuration
+│   │   │   ├── settings/      # Cooldown configuration
+│   │   │   ├── ai/sides/      # Claude side dish suggestions
+│   │   │   ├── ai/recipe/     # Claude-written recipe
+│   │   │   └── health/        # DB check, hit daily by Vercel cron
 │   │   ├── page.tsx           # Main spin page
 │   │   └── meals/page.tsx     # Meal management
 │   └── components/
@@ -114,24 +125,23 @@ npm run db:reset     # Full reset + reseed
 
 ## Deployment
 
-### Option A: Self-hosted (simplest)
+Hosted on Vercel, with the database on Supabase (free tier).
+
 ```bash
-npm run build
-npm start
+vercel --prod --scope brenden-s-projects-a2a323ba --yes
 ```
-The SQLite database lives at `prisma/dev.db`. Back it up periodically.
 
-### Option B: Vercel
-Note: Vercel's serverless functions don't support persistent SQLite. For Vercel deployment, migrate to Supabase/PlanetScale and update the Prisma datasource.
+Set `DATABASE_URL`, `DIRECT_URL` and `ANTHROPIC_API_KEY` in the Vercel project's environment variables.
 
-### Option C: Railway / Fly.io / Render
-Works perfectly — these platforms support persistent volumes for the SQLite file.
+**Keeping the database awake:** free Supabase projects pause after about a week without activity. `vercel.json` schedules a daily cron that calls `/api/health`, which runs one query. If the site ever shows "Can't reach the meal list", check the project in the Supabase dashboard and restore it.
+
+**Database access:** row level security is on for all tables and the public `anon`/`authenticated` roles have no access. The app connects directly as `postgres` through Prisma, which isn't affected.
 
 ## Future Upgrades
 
 - **Auth** — add NextAuth.js; the schema has `selectedBy` field ready to go
 - **Group voting** — add a "veto" mechanic where multiple users vote before confirming
-- **Notifications** — webhook/Slack notification when a meal is confirmed
+- **Notifications** — post the week's pick and sides to the group chat
 - **Scheduling** — "Plan meals for the week" view
 - **Rejection analytics** — separate `spin_events` table to track why meals get rejected
 - **Weighted randomness** — give recently-added meals higher spin weight

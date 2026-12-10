@@ -14,6 +14,7 @@
     "db:reset": "prisma migrate reset --force && npm run db:seed"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.78.0",
     "@prisma/client": "^5.8.0",
     "canvas-confetti": "^1.9.2",
     "clsx": "^2.1.0",
